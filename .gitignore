@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+results/
+*.npz
+*.pt
+*.pth
+*.zip
+.DS_Store
+.pytest_cache/
+.vscode/
+.idea/
+*.log
+*.tmp
