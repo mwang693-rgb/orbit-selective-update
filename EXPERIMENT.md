@@ -46,3 +46,31 @@
 summary.csv 每个模型、每个径向方向各一行。metrics.csv 按转角、径向方向和旋向拆开。predictions.npz 中 pred、target、old 的形状均为 [配对数, 2 种力场, 2 维坐标]，索引 0 牛顿、1 胡克。metadata.json 记录运行模式、代码摘要与配置。share.zip 只收这些结果和报告，不含模型权重或用户文件。
 
 五种子复核时在每个种子内先做 30° 对 150° 的配对差，保留逐种子结果。单个角度的 gain 下降也可能受到入射状态、出射方向分布或估计偏差的影响。表征是否仍在、转向时如何调用它，需要后续干预检验。
+
+## 运行配置
+
+使用 Python 3.10+ 和支持 CUDA 的 PyTorch 环境。需要补齐依赖时执行 `python -m pip install -r requirements.txt`。单个进程使用一张 GPU，数据在本地生成。
+
+默认的 `python run.py` 用种子 42 依次训练 mixed_late、smooth、pk005，每组 7,500 步。每 500 步保存一次检查点，中断后在相同环境与目录中重跑原命令。已完成的模型会直接进入评测。
+
+每组结束时更新 `results/pilot/share.zip`。默认任务出现 `[3/3]` 和 `DONE (pilot)` 后再回传完整结果。若只跑一组，优先用 `python run.py --profiles mixed_late`。
+
+### 已有权重时
+
+```bash
+python run.py --checkpoint /path/to/a2_mixed_late.pt
+```
+
+可用 `--device cpu` 在 CPU 评测。支持原版 4 层 4 头、宽度 64、二维输入的 RoPE 模型，严格加载纯 state_dict 或 `model`、`model_state_dict`、`state_dict` 包装。每个文件各运行一次，发回终端打印路径下的 share.zip，附上对应组别和种子。原项目的统计 JSON 不能替代权重。
+
+### 其他入口
+
+| 目的 | 命令 |
+| --- | --- |
+| CPU 快速检查代码，仅 3 步，分数无研究意义 | `python run.py --mode smoke` |
+| 只补 seed 43–46，输出到单独目录 | `python run.py --seeds 43 44 45 46 --out results/extra` |
+| 从头跑完整五种子 | `python run.py --mode full` |
+| 可选补充 0.02 和 0.25 两组 | `python run.py --profiles pk002 pk025 --out results/other` |
+| 单元测试 | `python -m unittest discover -s tests -v` |
+
+不同作业并行时使用不同的 `--out`。同一目录的 share.zip 只汇总本次命令指定的组和种子。
